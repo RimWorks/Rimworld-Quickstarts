@@ -166,6 +166,7 @@ jobs:
     with:
       version: ${{ needs.release.outputs.version }}
       zip-artifact: release-zips
+      steam-runner: rimworld
       discord-mod-name: Quickstarts
       discord-workshop-id: '3793646067'
       discord-embed-color: 3498DB
