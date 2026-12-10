@@ -381,6 +381,10 @@ public class Quickstarter {
   }
 
   private void OnLoaded() {
+    if (!ReferenceEquals(Instance, this)) {
+      return;
+    }
+
     // Backstop: the queued pop never runs if map generation threw.
     ReleaseSeed();
 
