@@ -8,28 +8,21 @@
 
 <img src="https://raw.githubusercontent.com/RimWorks/Rimworld-Quickstarts/main/About/ModIcon.png" alt="Quickstarts icon" width="96" align="right">
 
-A developer tool for RimWorld. Skip the menus and boot straight into a colony that is already
-set up the way you need it. Quickstarts replaces the vanilla dev quicktest button with your own
-scenarios, written in C# and launched from the dev menu or a command line flag.
+Quickstarts is a RimWorld developer tool that skips the menus and boots you into a colony that's already set up. It swaps the vanilla dev quicktest button for your own C# scenarios, and you launch them from the dev menu or a command line flag.
 
-Vanilla's quicktest drops you on a random map with random colonists. A quickstart is the same
-colony every time, so the same scenario doubles as a smoke test. Run it with a flag and the game
-asserts against the live simulation. It writes a JSON report and JUnit XML, then exits with a
-pass or fail code.
+Vanilla's quicktest picks a random map and colonists, but a quickstart is the same colony every time, so it doubles as a smoke test. Run it with a flag and the game asserts against the live simulation. It writes a JSON report and JUnit XML, then exits with a pass or fail code.
 
-Requires Harmony or Concord. Quickstarts prefers Concord when both are active.
+You need Harmony or Concord, and Quickstarts prefers Concord when both are active.
 
 ![Quickstarts preview card](https://raw.githubusercontent.com/RimWorks/Rimworld-Quickstarts/main/About/Preview.png)
 
 ## Install
 
-Subscribe on the Workshop, or drop a release zip into your `Mods` folder. Quickstarts only does
-anything when RimWorld's dev mode is on.
+Subscribe on the Workshop or drop a release zip into your `Mods` folder, but Quickstarts only does anything with dev mode on.
 
 ## Define a quickstart
 
-Add a reference to `RimWorks.Quickstarts.Ref`, then subclass `AbstractQuickstart`. Every
-non-abstract subclass with a parameterless constructor is found automatically.
+Add a reference to `RimWorks.Quickstarts.Ref` and subclass `AbstractQuickstart`. Quickstarts finds every non-abstract subclass with a parameterless constructor on its own.
 
 ```csharp
 using RimWorks.Quickstarts;
@@ -74,41 +67,33 @@ Three ways, in the order they win:
 2. The `RIMWORLD_QUICKSTART` environment variable.
 3. The default set in the mod's settings.
 
-With none of those, the game starts normally and the main menu's dev quicktest button opens a
-picker instead.
+With none of those, the game starts normally and the main menu's dev quicktest button opens a picker instead.
 
 ## Fix the world seed
 
-By default every launch generates a new planet, so a CI failure cannot be replayed. Override
-`seed` on the quickstart, or pass `-quickstartseed=abc123` to beat whatever the quickstart says.
-The seed that ran goes into the log and into the JSON report.
+By default every launch generates a new planet, so you can't replay a CI failure. Override `seed` on the quickstart, or pass `-quickstartseed=abc123` to beat whatever the quickstart says. The seed that ran goes into both the log and the JSON report.
 
 ```csharp
 public override string? seed => "abc123";
 ```
 
-Two runs on the same seed give you the same planet, the same landing tile, the same map, and
-the same colonists. Seeds are only stable within one build of the mod.
+Two runs on one seed give you the same planet, landing tile, map, and colonists. A seed only holds within one build of the mod, though.
 
 ## CI mode
 
-Add `-quickstartverify` to run `Verify()` and exit 0 or 1. Add `-quickstartreport=<path>` to
-also write a JSON report, which turns on verify by itself.
+Add `-quickstartverify` to run `Verify()` and exit 0 or 1. Adding `-quickstartreport=<path>` also writes a JSON report and turns on verify by itself.
 
 ```bash
 scripts/run-quickstart.sh TinyColony /tmp/report.json
 ```
 
-By default `Verify()` runs against a map nothing has happened on yet. Override `ticksBeforeVerify`
-to drive the simulation first, which is where most tick-path bugs surface.
+By default `Verify()` runs against a map nothing has happened on yet, so override `ticksBeforeVerify` to drive the simulation first. That's where most tick-path bugs turn up.
 
 ```csharp
 public override int ticksBeforeVerify => 2500;   // about 40 in-game seconds
 ```
 
-A run also fails when the game logs a red error, even if every assertion holds. That is the check
-that catches a broken mod interaction. The report counts errors from before the launch, during mod
-and def loading, in their own field, and they never fail the run.
+A run also fails when the game logs a red error, even if every assertion holds, which catches a broken mod interaction. Errors from before the launch, during mod and def loading, get their own field in the report and never fail the run.
 
 ```csharp
 public override bool failOnLogError => false;                  // turn the check off
@@ -116,7 +101,7 @@ public override int allowedLogErrors => 2;                     // tolerate a kno
 public override IEnumerable<string> ignoredLogErrors => ["null hediff"];   // substrings, no case
 ```
 
-An ignored error still shows up in the report. It just does not count against the budget.
+An ignored error still shows up in the report, but it doesn't count against the budget.
 
 The report looks like this:
 
@@ -139,18 +124,13 @@ The report looks like this:
 }
 ```
 
-RimWorld keeps the last 1000 log lines and collapses a message repeated in a row into a `repeats`
-count. So `logErrors` is a floor, not an exact total, and `logTruncated` tells you when the queue
-dropped older lines.
+RimWorld keeps the last 1000 log lines and collapses a message repeated in a row into a `repeats` count. That makes `logErrors` a floor rather than an exact total, and `logTruncated` tells you when the queue dropped older lines.
 
 ## Timeouts
 
-`scripts/run-quickstart.sh` wraps the game in `timeout`, so a wedged run cannot hang CI. Set
-`QUICKSTART_TIMEOUT` to change the limit from the default 600 seconds.
+`scripts/run-quickstart.sh` wraps the game in `timeout` so a wedged run can't hang CI, and you can set `QUICKSTART_TIMEOUT` to change the limit from the default 600 seconds.
 
-The script also arms an in-game watchdog 30 seconds inside that limit, with
-`-quickstarttimeout=<seconds>`. It fires first and writes a report naming the stage the run died
-in, which `timeout` alone cannot tell you.
+The script also arms an in-game watchdog 30 seconds inside that limit with `-quickstarttimeout=<seconds>`. It fires first and writes a report naming the stage the run died in, which `timeout` alone can't tell you.
 
 | Code | Meaning |
 | --- | --- |
@@ -164,9 +144,7 @@ Stages, in order: `configuring`, `generating-world`, `generating-map`, `ticking`
 
 ## JUnit output
 
-`-quickstartjunit=<path>` writes the same run as JUnit XML, which GitHub Actions and most other CI
-tools read natively. It turns a failed assertion into an annotation on the PR instead of a line in
-a log nobody opens. Independent of the JSON, so a run can write both, either or neither.
+`-quickstartjunit=<path>` writes the same run as JUnit XML, which GitHub Actions and most other CI tools read natively. A failed assertion becomes an annotation on the PR instead of a line in a log nobody opens. It's separate from the JSON, so a run can write both, either or neither.
 
 ```xml
 <testsuites tests="4" failures="0" errors="0">
@@ -177,8 +155,7 @@ a log nobody opens. Independent of the JSON, so a run can write both, either or 
 </testsuites>
 ```
 
-One assertion is one `<testcase>`. The error budget is a synthetic `no log errors` case, captured
-errors go in `<system-err>`, and a watchdog timeout is an `<error>`. Publish it with:
+Each assertion is one `<testcase>` and the error budget is a synthetic `no log errors` case. Captured errors go in `<system-err>`, and a watchdog timeout is an `<error>`. Publish it with:
 
 ```yaml
 - uses: mikepenz/action-junit-report@v5
@@ -187,8 +164,7 @@ errors go in `<system-err>`, and a watchdog timeout is an `<error>`. Publish it 
     report_paths: /tmp/quickstart-junit.xml
 ```
 
-This does not feed SonarCloud. The .NET scanner wants VSTest TRX or Sonar's generic format, not
-JUnit.
+This doesn't feed SonarCloud, because the .NET scanner wants VSTest TRX or Sonar's generic format, not JUnit.
 
 ## Build
 
@@ -200,15 +176,11 @@ dotnet build Quickstarts.slnx -c Release -p:GameVersion=1.6
 scripts/build-versions.sh                            # or every version loadFolders.xml declares
 ```
 
-A build needs no `npm install`. `node_modules` holds the release tooling, and the msbuild
-properties live in `Source/Directory.Build.props`.
+A build needs no `npm install`, since `node_modules` only holds the release tooling and the msbuild properties live in `Source/Directory.Build.props`.
 
-`GameVersion` also picks the runtime. 1.5 and 1.6 build for `net472`, the framework Unity's mono
-runs. 1.7 builds for `net10.0`, which is what WaylithCLR runs.
+`GameVersion` also picks the runtime. 1.5 and 1.6 build for `net472`, the framework Unity's mono runs, and 1.7 builds for `net10.0`, which is what WaylithCLR runs.
 
-Output lands in `1.6/Assemblies/`, `1.6/Harmony/Assemblies/` and `1.6/Concord/Assemblies/`, one
-folder per game version. `loadFolders.xml` loads only the backend folder whose library is active,
-so the other one never has to resolve.
+Output goes to `1.6/Assemblies/`, `1.6/Harmony/Assemblies/` and `1.6/Concord/Assemblies/`, one folder per game version. `loadFolders.xml` loads only the backend folder whose library is active, so the other one never has to resolve.
 
 ## More modding tools from RimWorks
 
