@@ -277,6 +277,23 @@ public class Quickstarter {
     return ran;
   }
 
+  private static List<FactionDef> StartingFactions() {
+    List<FactionDef> factions = [];
+    foreach (FactionDef def in FactionGenerator.ConfigurableFactions) {
+      for (int i = 0; i < def.startingCountAtWorldCreation; i++) {
+        factions.Add(def);
+      }
+    }
+
+    foreach (FactionDef def in FactionGenerator.ConfigurableFactions) {
+      if (def.replacesFaction != null) {
+        factions.RemoveAll(f => f == def.replacesFaction);
+      }
+    }
+
+    return factions;
+  }
+
   private void TimeOut() {
     string name = Quickstart?.GetType().Name ?? "none";
 
@@ -353,7 +370,8 @@ public class Quickstarter {
         seedUsed,
         OverallRainfall.Normal,
         OverallTemperature.Normal,
-        OverallPopulation.Normal);
+        OverallPopulation.Normal,
+        factions: StartingFactions());
 #else
     Current.Game.World = WorldGenerator.GenerateWorld(
         quickstart.planetCoverage,
@@ -361,7 +379,8 @@ public class Quickstarter {
         OverallRainfall.Normal,
         OverallTemperature.Normal,
         OverallPopulation.Normal,
-        LandmarkDensity.Normal);
+        LandmarkDensity.Normal,
+        factions: StartingFactions());
 #endif
 
     // The seed state StartGame pushed is still held here, so the tile is fixed too.
